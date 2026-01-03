@@ -205,7 +205,8 @@ class SplitFlapBoard {
       workers: 2,
       quality: 10,
       width: this.frames[0].width,
-      height: this.frames[0].height
+      height: this.frames[0].height,
+      workerScript: 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js'
     });
 
     for (const frame of this.frames) {
@@ -217,7 +218,9 @@ class SplitFlapBoard {
       const a = document.createElement('a');
       a.href = url;
       a.download = 'splitflap.gif';
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     });
 
