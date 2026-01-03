@@ -172,16 +172,16 @@ class SplitFlapBoard {
     
     const captureLoop = async () => {
       if (!this.recording) return;
-      const board = document.querySelector('.board-wrap');
+      const board = document.getElementById('board');
       try {
         const canvas = await html2canvas(board, { 
           backgroundColor: '#090d12',
-          scale: 1
+          scale: 0.5  // Half resolution for smaller file
         });
         this.frames.push(canvas);
       } catch (e) {}
       if (this.recording) {
-        setTimeout(captureLoop, 80);
+        setTimeout(captureLoop, 120);  // Fewer frames (was 80)
       }
     };
     captureLoop();
@@ -209,14 +209,14 @@ class SplitFlapBoard {
 
     const gif = new GIF({
       workers: 2,
-      quality: 10,
+      quality: 20,  // Lower quality = smaller file (was 10)
       width: this.frames[0].width,
       height: this.frames[0].height,
       workerScript: workerUrl
     });
 
     for (const frame of this.frames) {
-      gif.addFrame(frame, { delay: 80 });
+      gif.addFrame(frame, { delay: 120 });  // Match capture interval
     }
 
     gif.on('finished', (blob) => {
