@@ -164,32 +164,24 @@ class SplitFlapBoard {
     this.updateFromText(demo);
   }
 
-  // GIF Recording - captures as WebM video instead (better browser support)
+  // GIF Recording
   async startRecording() {
-    const board = document.querySelector('.board-wrap');
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    // Get initial size
-    const rect = board.getBoundingClientRect();
-    canvas.width = rect.width * 2;
-    canvas.height = rect.height * 2;
-    
     this.recording = true;
     this.frames = [];
     document.getElementById('recordBtn').textContent = '⏹ Stop';
     
     const captureLoop = async () => {
       if (!this.recording) return;
+      const board = document.querySelector('.board-wrap');
       try {
-        const capture = await html2canvas(board, { 
+        const canvas = await html2canvas(board, { 
           backgroundColor: '#090d12',
-          scale: 2
+          scale: 1
         });
-        this.frames.push(capture.toDataURL('image/png'));
+        this.frames.push(canvas);
       } catch (e) {}
       if (this.recording) {
-        setTimeout(captureLoop, 100);
+        setTimeout(captureLoop, 80);
       }
     };
     captureLoop();
@@ -197,47 +189,47 @@ class SplitFlapBoard {
 
   stopRecording() {
     this.recording = false;
-    document.getElementById('recordBtn').textContent = '🔴 Record GIF';
+    document.getElementById('recordBtn').textContent = '⏳ Creating GIF...';
     
     if (this.frames.length < 2) {
       alert('Not enough frames captured. Try recording longer.');
+      document.getElementById('recordBtn').textContent = '🔴 Record GIF';
       return;
     }
     
-    // Download as animated PNG sequence in a zip, or just the frames
-    this.downloadFrames();
+    this.createGif();
   }
 
-  downloadFrames() {
-    // Create a simple HTML file that animates the frames
-    const html = `<!DOCTYPE html>
-<html><head><style>
-body{margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh}
-img{max-width:100%;display:none}
-img.active{display:block}
-</style></head><body>
-${this.frames.map((f, i) => `<img src="${f}" class="${i === 0 ? 'active' : ''}">`).join('\n')}
-<script>
-const imgs = document.querySelectorAll('img');
-let i = 0;
-setInterval(() => {
-  imgs[i].classList.remove('active');
-  i = (i + 1) % imgs.length;
-  imgs[i].classList.add('active');
-}, 100);
-</script></body></html>`;
-    
-    const blob = new Blob([html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'splitflap-animation.html';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    alert(`Captured ${this.frames.length} frames. Animation saved as HTML file.`);
+  createGif() {
+    const gif = new GIF({
+      workers: 2,
+      quality: 10,
+      width: this.frames[0].width,
+      height: this.frames[0].height,
+      workerScript: 'https://unpkg.com/gif.js.optimized@1.0.1/dist/gif.worker.js'
+    });
+
+    for (const frame of this.frames) {
+      gif.addFrame(frame, { delay: 80 });
+    }
+
+    gif.on('finished', (blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'splitflap.gif';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      document.getElementById('recordBtn').textContent = '🔴 Record GIF';
+    });
+
+    gif.on('progress', (p) => {
+      document.getElementById('recordBtn').textContent = `⏳ ${Math.round(p * 100)}%`;
+    });
+
+    gif.render();
   }
 
   setupEventListeners() {
