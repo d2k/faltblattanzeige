@@ -8,6 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <!-- GIF export libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
 </head>
 
 <body>
@@ -26,7 +29,7 @@
         <label for="theme">Theme</label>
         <select id="theme">
           <option value="black">Black</option>
-          <option value="white" selected>White</option>
+          <option value="white">White</option>
         </select>
       </div>
       <div>
@@ -35,6 +38,7 @@
       </div>
       <button id="updateBtn">Update</button>
       <button id="demoBtn">Demo</button>
+      <button id="recordBtn">🔴 Record GIF</button>
     </div>
   </header>
 
@@ -44,243 +48,9 @@
     </div>
   </main>
 
+  <script src="config.js"></script>
+  <script src="splitflap.js"></script>
   <script>
-    const CONFIG = {
-      timing: { cellStagger: 16 },
-      characters: {
-        base: [" ","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9",".",":","-","/","+"],
-        ascii: ["!","@","#","$","%","^","&","*","(",")","_","=","[","]","{","}","\\","|",";","'","\"",",","<",">","?","`","~"],
-        colors: ["🟩","🟦","🟥","🟨","🟪","🟫","⬛","⬜","🔴","🔵","🟢","🟡","🟠","🟣"],
-        emojis: ["✈️","🧳","🕒","⭐","☀️","🌧️","🙂","😄","😅","😎","🚆","🚗","🚌","🏠","🏢","🏭","📱","💻","📺","🎵","🎮","⚽","🏀","🎾","🍕","🍔","☕","🍺","🎂","🎁","❤️","👍"]
-      },
-      demo: {
-        lines: ["BERLIN ✈️  TXL                          ","12:45  GATE  B01                       ","🧳  BOARDING  😎                        ","☀️  ON TIME    ⭐                       ","NEXT:  VIE  13:10                      ","🚆  S-BAHN  5 MIN                       ","HAVE A NICE DAY 🙂                      ","Welcome to Split-Flap Display          "]
-      }
-    };
-
-    class SplitFlapBoard {
-      constructor() {
-        this.cols = 40;
-        this.rows = 8;
-        this.cells = [];
-        this.runId = 0;
-        this.init();
-      }
-
-      init() {
-        this.setTheme('white');
-        this.buildBoard();
-        this.setupEventListeners();
-        this.setDemoText();
-      }
-
-      setTheme(mode) {
-        const root = document.documentElement.style;
-        if (mode === 'white') {
-          root.setProperty('--theme-bg', '#ffffff');
-          root.setProperty('--theme-fg', '#0b0f14');
-          root.setProperty('--border', 'rgba(0,0,0,.14)');
-        } else {
-          root.setProperty('--theme-bg', '#0b0f14');
-          root.setProperty('--theme-fg', '#e9eef5');
-          root.setProperty('--border', 'rgba(255,255,255,.14)');
-        }
-      }
-
-      buildBoard() {
-        const board = document.getElementById('board');
-        board.innerHTML = '';
-        board.style.gridTemplateColumns = `repeat(${this.cols}, var(--cell-w))`;
-        board.style.gridTemplateRows = `repeat(${this.rows}, var(--cell-h))`;
-
-        this.cells = [];
-        for (let i = 0; i < this.cols * this.rows; i++) {
-          const cell = this.createCell(' ');
-          this.cells.push(cell);
-          board.appendChild(cell);
-        }
-      }
-
-      createCell(ch = ' ') {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.innerHTML = `
-          <div class="card">
-            <div class="half top"><span class="glyph">${ch}</span></div>
-            <div class="half bottom"><span class="glyph">${ch}</span></div>
-            <div class="hinge"></div>
-          </div>
-        `;
-        cell._state = { ch };
-        cell._queue = Promise.resolve();
-
-        cell.flip = (nextCh) => {
-          const prevCh = cell._state.ch;
-          if (prevCh === nextCh) return Promise.resolve();
-
-          const card = cell.querySelector('.card');
-          const topGlyph = cell.querySelector('.top .glyph');
-          const bottomGlyph = cell.querySelector('.bottom .glyph');
-
-          if (cell.classList.contains('flipping')) {
-            cell.classList.remove('flipping');
-            card.querySelectorAll('.flip-top,.flip-bottom').forEach(n => n.remove());
-          }
-
-          const flipTop = document.createElement('div');
-          flipTop.className = 'flip-top';
-          flipTop.innerHTML = `<span class="glyph">${prevCh}</span>`;
-
-          const flipBottom = document.createElement('div');
-          flipBottom.className = 'flip-bottom';
-          flipBottom.innerHTML = `<span class="glyph">${nextCh}</span>`;
-
-          topGlyph.textContent = prevCh;
-          bottomGlyph.textContent = nextCh;
-
-          card.appendChild(flipTop);
-          card.appendChild(flipBottom);
-          cell.classList.add('flipping');
-
-          return new Promise((resolve) => {
-            flipBottom.addEventListener('animationend', () => {
-              cell.classList.remove('flipping');
-              flipTop.remove();
-              flipBottom.remove();
-              topGlyph.textContent = nextCh;
-              bottomGlyph.textContent = nextCh;
-              cell._state.ch = nextCh;
-              resolve();
-            }, { once: true });
-          });
-        };
-
-        cell.spinTo = (targetCh, wheel) => {
-          const idx = new Map();
-          for (let i = 0; i < wheel.length; i++) idx.set(wheel[i], i);
-
-          const cur = cell._state.ch;
-          const curIdx = idx.has(cur) ? idx.get(cur) : 0;
-          const tgtIdx = idx.has(targetCh) ? idx.get(targetCh) : null;
-
-          if (tgtIdx === null || curIdx === tgtIdx) {
-            return cell._queue = cell._queue.then(() => cell.flip(targetCh));
-          }
-
-          const L = wheel.length;
-          const steps = (tgtIdx - curIdx + L) % L;
-
-          return cell._queue = cell._queue.then(async () => {
-            let pos = curIdx;
-            for (let s = 0; s < steps; s++) {
-              pos = (pos + 1) % L;
-              await cell.flip(wheel[pos]);
-            }
-          });
-        };
-
-        return cell;
-      }
-
-      textToTargets(text) {
-        const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
-        const targets = [];
-        for (let r = 0; r < this.rows; r++) {
-          const line = lines[r] || '';
-          for (let c = 0; c < this.cols; c++) {
-            targets.push(line[c] || ' ');
-          }
-        }
-        return targets;
-      }
-
-      buildWheel(requiredSet) {
-        // More logical order: numbers first, then letters, then symbols
-        const logicalOrder = [
-          " ", "0","1","2","3","4","5","6","7","8","9",
-          "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
-          "a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z",
-          ".", ":", "-", "/", "+",
-          "!","@","#","$","%","^","&","*","(",")","_","=","[","]","{","}","\\","|",";","'","\"",",","<",">","?","`","~",
-          "🟩","🟦","🟥","🟨","🟪","🟫","⬛","⬜","🔴","🔵","🟢","🟡","🟠","🟣",
-          "✈️","🧳","🕒","⭐","☀️","🌧️","🙂","😄","😅","😎","🚆","🚗","🚌","🏠","🏢","🏭","📱","💻","📺","🎵","🎮","⚽","🏀","🎾","🍕","🍔","☕","🍺","🎂","🎁","❤️","👍"
-        ];
-        
-        const wheel = [];
-        for (const x of logicalOrder) {
-          if (requiredSet.has(x) && !wheel.includes(x)) wheel.push(x);
-        }
-        
-        // Add any missing characters from requiredSet at the end
-        for (const x of requiredSet) {
-          if (!wheel.includes(x)) wheel.push(x);
-        }
-        
-        return wheel;
-      }
-
-      updateFromText(text) {
-        const targets = this.textToTargets(text);
-        const changed = [];
-        
-        for (let i = 0; i < this.cells.length; i++) {
-          const cur = this.cells[i]._state.ch;
-          const tgt = targets[i] || ' ';
-          if (cur !== tgt) changed.push(i);
-        }
-
-        if (changed.length === 0) return;
-
-        // Use a consistent wheel with logical order
-        const wheel = [
-          " ", "0","1","2","3","4","5","6","7","8","9",
-          "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
-          "a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z",
-          ".", ":", "-", "/", "+",
-          "!","@","#","$","%","^","&","*","(",")","_","=","[","]","{","}","\\","|",";","'","\"",",","<",">","?","`","~",
-          "🟩","🟦","🟥","🟨","🟪","🟫","⬛","⬜","🔴","🔵","🟢","🟡","🟠","🟣",
-          "✈️","🧳","🕒","⭐","☀️","🌧️","🙂","😄","😅","😎","🚆","🚗","🚌","🏠","🏢","🏭","📱","💻","📺","🎵","🎮","⚽","🏀","🎾","🍕","🍔","☕","🍺","🎂","🎁","❤️","👍"
-        ];
-
-        for (let k = 0; k < changed.length; k++) {
-          const i = changed[k];
-          const tgt = targets[i] || ' ';
-          const delay = k * 16; // 16ms stagger
-
-          setTimeout(() => {
-            this.cells[i].spinTo(tgt, wheel);
-          }, delay);
-        }
-      }
-
-      setDemoText() {
-        const demo = CONFIG.demo.lines.slice(0, this.rows).join('\n');
-        document.getElementById('text').value = demo;
-        this.updateFromText(demo);
-      }
-
-      setupEventListeners() {
-        document.getElementById('theme').addEventListener('change', (e) => {
-          this.setTheme(e.target.value);
-        });
-
-        document.getElementById('updateBtn').addEventListener('click', () => {
-          this.updateFromText(document.getElementById('text').value);
-        });
-
-        document.getElementById('demoBtn').addEventListener('click', () => {
-          this.setDemoText();
-        });
-
-        document.getElementById('text').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-            e.preventDefault();
-            this.updateFromText(e.target.value);
-          }
-        });
-      }
-    }
-
     new SplitFlapBoard();
   </script>
 </body>
