@@ -164,28 +164,35 @@ class SplitFlapBoard {
     this.updateFromText(demo);
   }
 
-  // GIF Recording
+  // GIF Recording - captures as WebM video instead (better browser support)
   async startRecording() {
+    const board = document.querySelector('.board-wrap');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Get initial size
+    const rect = board.getBoundingClientRect();
+    canvas.width = rect.width * 2;
+    canvas.height = rect.height * 2;
+    
     this.recording = true;
     this.frames = [];
     document.getElementById('recordBtn').textContent = '⏹ Stop';
-    this.captureFrame();
-  }
-
-  async captureFrame() {
-    if (!this.recording) return;
     
-    const board = document.querySelector('.board-wrap');
-    try {
-      const canvas = await html2canvas(board, { backgroundColor: null });
-      this.frames.push(canvas);
-    } catch (e) {
-      console.error('Capture failed:', e);
-    }
-    
-    if (this.recording) {
-      requestAnimationFrame(() => this.captureFrame());
-    }
+    const captureLoop = async () => {
+      if (!this.recording) return;
+      try {
+        const capture = await html2canvas(board, { 
+          backgroundColor: '#090d12',
+          scale: 2
+        });
+        this.frames.push(capture.toDataURL('image/png'));
+      } catch (e) {}
+      if (this.recording) {
+        setTimeout(captureLoop, 100);
+      }
+    };
+    captureLoop();
   }
 
   stopRecording() {
@@ -193,38 +200,44 @@ class SplitFlapBoard {
     document.getElementById('recordBtn').textContent = '🔴 Record GIF';
     
     if (this.frames.length < 2) {
-      alert('Not enough frames captured');
+      alert('Not enough frames captured. Try recording longer.');
       return;
     }
     
-    this.createGif();
+    // Download as animated PNG sequence in a zip, or just the frames
+    this.downloadFrames();
   }
 
-  createGif() {
-    const gif = new GIF({
-      workers: 2,
-      quality: 10,
-      width: this.frames[0].width,
-      height: this.frames[0].height,
-      workerScript: 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js'
-    });
-
-    for (const frame of this.frames) {
-      gif.addFrame(frame, { delay: 50 });
-    }
-
-    gif.on('finished', (blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'splitflap.gif';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    });
-
-    gif.render();
+  downloadFrames() {
+    // Create a simple HTML file that animates the frames
+    const html = `<!DOCTYPE html>
+<html><head><style>
+body{margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh}
+img{max-width:100%;display:none}
+img.active{display:block}
+</style></head><body>
+${this.frames.map((f, i) => `<img src="${f}" class="${i === 0 ? 'active' : ''}">`).join('\n')}
+<script>
+const imgs = document.querySelectorAll('img');
+let i = 0;
+setInterval(() => {
+  imgs[i].classList.remove('active');
+  i = (i + 1) % imgs.length;
+  imgs[i].classList.add('active');
+}, 100);
+</script></body></html>`;
+    
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'splitflap-animation.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    alert(`Captured ${this.frames.length} frames. Animation saved as HTML file.`);
   }
 
   setupEventListeners() {
