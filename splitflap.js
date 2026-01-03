@@ -206,7 +206,7 @@ class SplitFlapBoard {
       quality: 10,
       width: this.frames[0].width,
       height: this.frames[0].height,
-      workerScript: 'https://unpkg.com/gif.js.optimized@1.0.1/dist/gif.worker.js'
+      workerScript: 'gif.worker.js'
     });
 
     for (const frame of this.frames) {
