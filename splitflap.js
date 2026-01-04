@@ -31,21 +31,23 @@ class SplitFlapBoard {
   }
 
   updateCellSize() {
-    const boardWrap = document.querySelector('.board-wrap');
-    const availableWidth = window.innerWidth - 60; // padding
-    const availableHeight = window.innerHeight - 200; // header + padding
+    const availableWidth = window.innerWidth - 60;
+    const availableHeight = window.innerHeight - 220;
     
-    const cellW = Math.floor(availableWidth / this.cols) - 10; // gap
-    const cellH = Math.floor(availableHeight / this.rows) - 10;
+    const maxCellW = (availableWidth - (this.cols - 1) * 10) / this.cols;
+    const maxCellH = (availableHeight - (this.rows - 1) * 10) / this.rows;
     
-    const size = Math.max(20, Math.min(cellW, cellH * 0.77)); // maintain aspect ratio
+    // Cell height is 1.3x width, so calculate based on that ratio
+    const sizeFromWidth = maxCellW;
+    const sizeFromHeight = maxCellH / 1.3;
+    
+    const size = Math.max(20, Math.min(sizeFromWidth, sizeFromHeight));
     
     document.documentElement.style.setProperty('--cell-w', `${size}px`);
     document.documentElement.style.setProperty('--cell-h', `${size * 1.3}px`);
     document.documentElement.style.setProperty('--gap', `${Math.max(4, size * 0.15)}px`);
     
     const fontSize = Math.max(12, size * 0.6);
-    document.documentElement.style.setProperty('font-size', `${fontSize}px`);
     document.querySelectorAll('.glyph').forEach(g => g.style.fontSize = `${fontSize}px`);
   }
 
