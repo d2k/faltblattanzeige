@@ -276,6 +276,10 @@ class SplitFlapBoard {
       this.setTheme(e.target.value);
     });
 
+    document.getElementById('startMode').addEventListener('change', (e) => {
+      this.setStartState(e.target.value);
+    });
+
     document.getElementById('updateBtn').addEventListener('click', () => {
       this.updateFromText(document.getElementById('text').value);
     });
