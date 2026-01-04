@@ -40,6 +40,8 @@ class SplitFlapBoard {
       this.cells.push(cell);
       board.appendChild(cell);
     }
+    
+    this.updateTextareaLimit();
   }
 
   createCell(ch = ' ') {
@@ -135,7 +137,35 @@ class SplitFlapBoard {
     return targets;
   }
 
+  updateTextareaLimit() {
+    const textarea = document.getElementById('text');
+    textarea.maxLength = this.cols * this.rows + this.rows - 1; // chars + newlines
+    textarea.style.width = `${this.cols * 8 + 20}px`;
+    textarea.rows = this.rows;
+  }
+
+  setStartState(mode) {
+    if (mode === 'blank') {
+      for (const cell of this.cells) {
+        cell._state.ch = ' ';
+        cell.querySelector('.top .glyph').textContent = ' ';
+        cell.querySelector('.bottom .glyph').textContent = ' ';
+      }
+    } else if (mode === 'random') {
+      for (const cell of this.cells) {
+        const ch = CONFIG.wheel[Math.floor(Math.random() * CONFIG.wheel.length)];
+        cell._state.ch = ch;
+        cell.querySelector('.top .glyph').textContent = ch;
+        cell.querySelector('.bottom .glyph').textContent = ch;
+      }
+    }
+    // 'current' does nothing - keeps existing state
+  }
+
   updateFromText(text) {
+    const startMode = document.getElementById('startMode').value;
+    this.setStartState(startMode);
+    
     const targets = this.textToTargets(text);
     const changed = [];
 
