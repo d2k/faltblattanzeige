@@ -111,7 +111,8 @@ class SplitFlapBoard {
       }
 
       const L = wheel.length;
-      const steps = (tgtIdx - curIdx + L) % L;
+      let steps = (tgtIdx - curIdx + L) % L;
+      if (steps === 0) steps = L; // Full cycle if same character
 
       return cell._queue = cell._queue.then(async () => {
         let pos = curIdx;
@@ -197,12 +198,13 @@ class SplitFlapBoard {
     this.setStartState(startMode);
     
     const targets = this.textToTargets(text);
+    const fullCycle = document.getElementById('fullCycle').checked;
     const changed = [];
 
     for (let i = 0; i < this.cells.length; i++) {
       const cur = this.cells[i]._state.ch;
       const tgt = targets[i] || ' ';
-      if (cur !== tgt) changed.push(i);
+      if (fullCycle || cur !== tgt) changed.push(i);
     }
 
     if (changed.length === 0) return;
