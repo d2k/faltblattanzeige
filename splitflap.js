@@ -98,7 +98,7 @@ class SplitFlapBoard {
       });
     };
 
-    cell.spinTo = (targetCh, wheel) => {
+    cell.spinTo = (targetCh, wheel, forceFullCycle = false) => {
       const idx = new Map();
       for (let i = 0; i < wheel.length; i++) idx.set(wheel[i], i);
 
@@ -106,13 +106,17 @@ class SplitFlapBoard {
       const curIdx = idx.has(cur) ? idx.get(cur) : 0;
       const tgtIdx = idx.has(targetCh) ? idx.get(targetCh) : null;
 
-      if (tgtIdx === null || curIdx === tgtIdx) {
+      if (tgtIdx === null) {
         return cell._queue = cell._queue.then(() => cell.flip(targetCh));
+      }
+      
+      if (curIdx === tgtIdx && !forceFullCycle) {
+        return cell._queue;
       }
 
       const L = wheel.length;
       let steps = (tgtIdx - curIdx + L) % L;
-      if (steps === 0) steps = L; // Full cycle if same character
+      if (steps === 0 && forceFullCycle) steps = L;
 
       return cell._queue = cell._queue.then(async () => {
         let pos = curIdx;
@@ -215,7 +219,7 @@ class SplitFlapBoard {
       const delay = k * CONFIG.timing.cellStagger;
 
       setTimeout(() => {
-        this.cells[i].spinTo(tgt, CONFIG.wheel);
+        this.cells[i].spinTo(tgt, CONFIG.wheel, fullCycle);
       }, delay);
     }
   }
