@@ -13,6 +13,8 @@ class SplitFlapBoard {
     this.buildBoard();
     this.setupEventListeners();
     this.setDemoText();
+    
+    window.addEventListener('resize', () => this.updateCellSize());
   }
 
   setTheme(mode) {
@@ -26,6 +28,25 @@ class SplitFlapBoard {
       root.setProperty('--theme-fg', '#e9eef5');
       root.setProperty('--border', 'rgba(255,255,255,.14)');
     }
+  }
+
+  updateCellSize() {
+    const boardWrap = document.querySelector('.board-wrap');
+    const availableWidth = window.innerWidth - 60; // padding
+    const availableHeight = window.innerHeight - 200; // header + padding
+    
+    const cellW = Math.floor(availableWidth / this.cols) - 10; // gap
+    const cellH = Math.floor(availableHeight / this.rows) - 10;
+    
+    const size = Math.max(20, Math.min(cellW, cellH * 0.77)); // maintain aspect ratio
+    
+    document.documentElement.style.setProperty('--cell-w', `${size}px`);
+    document.documentElement.style.setProperty('--cell-h', `${size * 1.3}px`);
+    document.documentElement.style.setProperty('--gap', `${Math.max(4, size * 0.15)}px`);
+    
+    const fontSize = Math.max(12, size * 0.6);
+    document.documentElement.style.setProperty('font-size', `${fontSize}px`);
+    document.querySelectorAll('.glyph').forEach(g => g.style.fontSize = `${fontSize}px`);
   }
 
   buildBoard() {
@@ -42,6 +63,7 @@ class SplitFlapBoard {
     }
     
     this.updateTextareaLimit();
+    this.updateCellSize();
   }
 
   createCell(ch = ' ') {
