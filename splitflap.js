@@ -139,9 +139,39 @@ class SplitFlapBoard {
 
   updateTextareaLimit() {
     const textarea = document.getElementById('text');
-    textarea.maxLength = this.cols * this.rows + this.rows - 1; // chars + newlines
     textarea.style.width = `${this.cols * 8 + 20}px`;
     textarea.rows = this.rows;
+    
+    textarea.addEventListener('input', () => this.enforceTextLimit());
+    textarea.addEventListener('paste', () => setTimeout(() => this.enforceTextLimit(), 0));
+  }
+
+  enforceTextLimit() {
+    const textarea = document.getElementById('text');
+    let lines = textarea.value.split('\n');
+    
+    // Limit each line to cols characters, wrap overflow to next line
+    const newLines = [];
+    for (let line of lines) {
+      while (line.length > this.cols) {
+        newLines.push(line.slice(0, this.cols));
+        line = line.slice(this.cols);
+      }
+      newLines.push(line);
+    }
+    
+    // Limit to rows
+    lines = newLines.slice(0, this.rows);
+    
+    // Truncate each line to cols
+    lines = lines.map(l => l.slice(0, this.cols));
+    
+    const newValue = lines.join('\n');
+    if (textarea.value !== newValue) {
+      const pos = textarea.selectionStart;
+      textarea.value = newValue;
+      textarea.selectionStart = textarea.selectionEnd = Math.min(pos, newValue.length);
+    }
   }
 
   setStartState(mode) {
