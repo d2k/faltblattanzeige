@@ -312,6 +312,18 @@ class SplitFlapBoard {
       this.setTheme(e.target.value);
     });
 
+    document.getElementById('w').addEventListener('change', (e) => {
+      this.cols = Math.max(1, Math.min(80, parseInt(e.target.value) || 40));
+      e.target.value = this.cols;
+      this.buildBoard();
+    });
+
+    document.getElementById('h').addEventListener('change', (e) => {
+      this.rows = Math.max(1, Math.min(30, parseInt(e.target.value) || 8));
+      e.target.value = this.rows;
+      this.buildBoard();
+    });
+
     document.getElementById('startMode').addEventListener('change', (e) => {
       this.setStartState(e.target.value);
     });
